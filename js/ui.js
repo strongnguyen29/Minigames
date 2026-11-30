@@ -56,7 +56,7 @@ cloud.onChange=hadName=>{
 function settings(){
   sfx.click();
   const m=document.createElement('div');m.className='modal';
-  m.innerHTML=`<div class="box set"><h2>⚙️ Cài đặt</h2>
+  m.innerHTML=`<div class="box set"><div class="setin"><h2>⚙️ Cài đặt</h2>
   <div class="stat"><div><b>${S.rounds}</b>màn đã học</div><div><b>${S.streak} 🔥</b>ngày liên tiếp</div><div><b>${S.perfect}</b>lần không sai</div></div>
   <div class="sw">🗣️ Giọng Kuromi<button class="tg ${S.voice?'':'off'}" id="tv" aria-label="Giọng Kuromi"></button></div>
   <div class="sw">🎵 Âm thanh hiệu ứng<button class="tg ${S.sfx?'':'off'}" id="ts" aria-label="Âm thanh hiệu ứng"></button></div>
@@ -65,7 +65,7 @@ function settings(){
   <div class="sw">💬 Còn ${talkLeft()} câu hôm nay<button class="btn p-blue small" id="gbuy">Đổi sao</button></div>
   <div class="cloudbox" id="cloud"></div>
   <div class="row"><button class="btn p-purple" id="chg">✏️ Đổi tên / hình</button><button class="btn p-gray small" id="rst">Xoá dữ liệu</button></div>
-  <div class="row"><button class="btn p-pink gloss" id="cl">Đóng</button></div>
+  <div class="row"><button class="btn p-pink gloss" id="cl">Đóng</button></div></div>
   <img class="mm" src="${MASCOT_IMG.neutral}" alt="" draggable="false"></div>`;
   document.body.appendChild(m);
   setM=m;cloudDraw();
