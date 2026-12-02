@@ -49,6 +49,8 @@ const TT_MAP=(()=>{
 /* đèn sưởi ấm cảnh đêm: vài đèn điểm màu vàng cam ở chỗ đông vui (giữ ít để máy yếu không giật) */
 const TT_LIGHTS=[{x:0,y:2.6,z:-1.4,i:22,d:10},{x:16,y:2.6,z:-3.2,i:20,d:9},{x:-14,y:2.4,z:1.4,i:10,d:8,c:0xbfd4ff}];
 
+/* hang.glb cao 1.3; phóng lên (~1.8) cho cao hơn bé chơi (~1.33) và chú Cuội, Thỏ */
+const TT_HANG_SCALE=1.4;
 /* kit dựng một lần cho mỗi thế giới (material dùng chung trong kit) */
 const ttKitOf=w=>w._ttKit||(w._ttKit=ttKit(w.THREE));
 
@@ -87,7 +89,10 @@ const TT_UI={logic:TT_V,
     await Promise.all(jobs);
   },
   /* nhân vật đã dựng đúng cỡ, không phóng thêm */
-  async npcObj(w,p){const k=ttKitOf(w),o=typeof k[p.id]==='function'?k[p.id]():null;
+  /* Chị Hằng: mô hình Meshy (models/trungthu/hang.glb, cao 1.3, chân ở y=0); lỗi tải thì dùng bản dựng bằng khối của kit */
+  async npcObj(w,p){const k=ttKitOf(w);
+    if(p.id==='hang'&&typeof w.glb==='function'){try{const g=await w.glb('models/trungthu/hang.glb',.6);if(g){g.scale.setScalar(TT_HANG_SCALE);return g}}catch(e){}}
+    const o=typeof k[p.id]==='function'?k[p.id]():null;
     if(o&&o.userData.tick)w.onFrame((dt,t)=>o.userData.tick(t));
     return o&&typeof w.mergeStatic==='function'?w.mergeStatic(o):o},
   /* đồ để tìm: phóng to cho dễ thấy, cỡ tương đương đồ làng Tết */

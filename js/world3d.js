@@ -175,6 +175,19 @@ async function w3Create(canvas, opts) {
       const obj = place(src.clone(true), o);
       solidAt(o.x || 0, o.z || 0, o.solid || 0); return obj;
     },
+    /* Nạp một GLB riêng (nhân vật dựng từ Meshy...) theo URL đầy đủ; không gộp material với kit, chưa đặt vào cảnh.
+       Meshy xuất PBR kim loại: ép metalness 0 để hợp ánh sáng cảnh đêm. */
+    async glb(url, glow = 0) {
+      const gl = await loader.loadAsync(url); if (dead) return null;
+      gl.scene.traverse(o => {
+        if (!o.isMesh) return;
+        const m = o.material; if (m.metalness !== undefined) m.metalness = 0; if (m.roughness !== undefined) m.roughness = 1;
+        m.normalMap = null;
+        if (glow && m.map) { m.emissive.set(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = glow; }   // tự phát sáng theo màu texture, ban đêm vẫn rõ như các nhân vật khác
+        m.needsUpdate = true;
+      });
+      return gl.scene;
+    },
     /* cây, đá lặp lại: InstancedMesh cho mỗi mesh trong model */
     async instances(src, list) {
       if (typeof src === 'string') src = await load(src);   // tên model GLB hoặc Object3D dựng sẵn
