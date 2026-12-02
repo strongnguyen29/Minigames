@@ -51,6 +51,15 @@ const TT_LIGHTS=[{x:0,y:2.6,z:-1.4,i:22,d:10},{x:16,y:2.6,z:-3.2,i:20,d:9},{x:-1
 
 /* hang.glb cao 1.3; phóng lên (~1.8) cho cao hơn bé chơi (~1.33) và chú Cuội, Thỏ */
 const TT_HANG_SCALE=1.4;
+/* Đèn lồng thỏ (models/trungthu/rabbit-lantern.glb, cao 0.5, gốc ở đáy) cầm ở tay phải chị Hằng (tay ở x=-0.31, y=0.585, z=0.09 trong hang.glb).
+   Treo từ tay xuống, đung đưa nhẹ; lỗi tải thì chị Hằng đứng tay không. */
+const TT_LANTERN={x:-.31,y:.585,z:.09,scale:1.1,h:.5,glow:.9};
+async function ttHangLantern(w,hang){
+  try{const l=await w.glb('models/trungthu/rabbit-lantern.glb',TT_LANTERN.glow);if(!l)return;
+    const pivot=new w.THREE.Group();pivot.position.set(TT_LANTERN.x,TT_LANTERN.y,TT_LANTERN.z);
+    l.scale.setScalar(TT_LANTERN.scale);l.position.y=-TT_LANTERN.h*TT_LANTERN.scale+.03;pivot.add(l);hang.add(pivot);
+    w.onFrame((dt,t)=>{pivot.rotation.z=Math.sin(t*1.6)*.07;pivot.rotation.x=Math.sin(t*1.1+1)*.04})}
+  catch(e){}}
 /* kit dựng một lần cho mỗi thế giới (material dùng chung trong kit) */
 const ttKitOf=w=>w._ttKit||(w._ttKit=ttKit(w.THREE));
 
@@ -91,7 +100,7 @@ const TT_UI={logic:TT_V,
   /* nhân vật đã dựng đúng cỡ, không phóng thêm */
   /* Chị Hằng: mô hình Meshy (models/trungthu/hang.glb, cao 1.3, chân ở y=0); lỗi tải thì dùng bản dựng bằng khối của kit */
   async npcObj(w,p){const k=ttKitOf(w);
-    if(p.id==='hang'&&typeof w.glb==='function'){try{const g=await w.glb('models/trungthu/hang.glb',.6);if(g){g.scale.setScalar(TT_HANG_SCALE);return g}}catch(e){}}
+    if(p.id==='hang'&&typeof w.glb==='function'){try{const g=await w.glb('models/trungthu/hang.glb',.6);if(g){await ttHangLantern(w,g);g.scale.setScalar(TT_HANG_SCALE);return g}}catch(e){}}
     const o=typeof k[p.id]==='function'?k[p.id]():null;
     if(o&&o.userData.tick)w.onFrame((dt,t)=>o.userData.tick(t));
     return o&&typeof w.mergeStatic==='function'?w.mergeStatic(o):o},
