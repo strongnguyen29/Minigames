@@ -166,8 +166,25 @@ const LINES={
   tet_lion_hi:L_('tet_lion_hi','happy','sôi nổi, rộn ràng',['Tùng tùng cắc! Chú Lân đến đây!','Tùng tùng cắc! Mình cùng nhảy nào!']),
   tet_lion_thanks:L_('tet_lion_thanks','clap','sôi nổi, rộn ràng',['Tùng tùng cắc! Cảm ơn bạn nhé!','Hoan hô! Chú Lân vui quá, tùng tùng cắc!']),
   tet_goat_hi:L_('tet_goat_hi','happy','hồn nhiên, nhí nhảnh',['Be be! Chào bạn, mình là Dê con!','Be be! Bạn chơi với mình nha!']),
-  tet_goat_thanks:L_('tet_goat_thanks','happy','hồn nhiên, reo vui',['Be be! Cảm ơn bạn nhiều nha!','Be be! Bạn tốt quá đi!'])
+  tet_goat_thanks:L_('tet_goat_thanks','happy','hồn nhiên, reo vui',['Be be! Cảm ơn bạn nhiều nha!','Be be! Bạn tốt quá đi!']),
+  /* Làng Trung Thu: Kuromi dẫn đường */
+  trungthu_outfit:L_('trungthu_outfit','happy','ấm áp, thân thiện',['Bạn mặc bộ nào đi rước đèn nè?','Chọn một bộ thật xinh rồi mình đi phá cỗ nha!']),
+  trungthu_enter:L_('trungthu_enter','happy','reo vui, phấn khích',['Trăng rằm tròn quá! Đi chào mọi người thôi!','Oa, đèn lồng sáng lung linh! Mình đi chơi nào!']),
+  trungthu_quiz:L_('trungthu_quiz','neutral','háo hức, tò mò',['Có câu đố Trung Thu kìa!','Bạn nghe câu đố nhé!']),
+  trungthu_quest:L_('trungthu_quest','think','háo hức, tò mò',['Có nhiệm vụ kìa!','Bạn giúp một tay nha!']),
+  trungthu_found:L_('trungthu_found','clap','reo vui, ngắn gọn',['Tìm thấy rồi!','Hoan hô, bạn tìm được rồi!']),
+  trungthu_all_done:L_('trungthu_all_done','clap','reo vui, tự hào',['Xong hết rồi! Mai quay lại ngắm trăng nha!','Bạn giỏi quá, mai mình chơi tiếp nhé!']),
+  /* Làng Trung Thu: nhân vật */
+  trungthu_hang_hi:L_('trungthu_hang_hi','happy','dịu dàng, trong trẻo',['Chào em! Chị Hằng từ cung trăng xuống chơi nè.','Em đến ngắm trăng với chị đó à?']),
+  trungthu_hang_thanks:L_('trungthu_hang_thanks','happy','dịu dàng, vui vẻ',['Chị cảm ơn em nhiều nha!','Em giỏi quá! Chúc em Trung Thu thật vui!']),
+  trungthu_cuoi_hi:L_('trungthu_cuoi_hi','happy','vui tính, hóm hỉnh',['Chào con! Chú Cuội ngồi gốc cây đa đây!','Hà hà, con lại đây chơi với chú nào!']),
+  trungthu_cuoi_thanks:L_('trungthu_cuoi_thanks','happy','vui tính, hóm hỉnh',['Chú cảm ơn con nhé, lần này chú nói thật đó!','Hà hà, con giỏi quá! Chú cảm ơn con!']),
+  trungthu_rabbit_hi:L_('trungthu_rabbit_hi','happy','hồn nhiên, nhí nhảnh',['Chào bạn! Mình là Thỏ Ngọc nè!','Tai mình dài không? Bạn chơi với mình nha!']),
+  trungthu_rabbit_thanks:L_('trungthu_rabbit_thanks','happy','hồn nhiên, reo vui',['Cảm ơn bạn! Mình nhảy tưng tưng luôn!','Bạn tốt quá đi, Thỏ Ngọc vui lắm!']),
+  trungthu_maker_hi:L_('trungthu_maker_hi','happy','hiền từ, chậm rãi',['Chào con. Bác đang làm đèn ông sao đây.','Con có thích đèn ông sao năm cánh không?']),
+  trungthu_maker_thanks:L_('trungthu_maker_thanks','happy','hiền từ, vui vẻ',['Bác cảm ơn con. Con cầm đèn đi rước nhé!','Con ngoan lắm. Chúc con Trung Thu vui vẻ!'])
 };
 /* Nhóm lời dùng giọng riêng (ElevenLabs voice id) thay cho giọng Kuromi; key là tên nhóm */
 const LINE_VOICES={xmas_santa_hi:'1wg2wOjdEWKA7yQD8Kca',xmas_santa_thanks:'1wg2wOjdEWKA7yQD8Kca',
-  tet_ongdo_hi:'1wg2wOjdEWKA7yQD8Kca',tet_ongdo_thanks:'1wg2wOjdEWKA7yQD8Kca'};
+  tet_ongdo_hi:'1wg2wOjdEWKA7yQD8Kca',tet_ongdo_thanks:'1wg2wOjdEWKA7yQD8Kca',
+  trungthu_maker_hi:'1wg2wOjdEWKA7yQD8Kca',trungthu_maker_thanks:'1wg2wOjdEWKA7yQD8Kca'};

@@ -102,24 +102,30 @@ async function w3Create(canvas, opts) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   const scene = new THREE.Scene(), sky = new THREE.Color(opts.sky != null ? opts.sky : 0xa9d2f2);
-  scene.background = sky; scene.fog = new THREE.Fog(sky, 24, 60);
+  /* opts.fog: [gần, xa]; trời đêm nên kéo sương gần lại để mép xa của làng chìm vào màu trời */
+  const fog = opts.fog || [24, 60];
+  scene.background = sky; scene.fog = new THREE.Fog(sky, fog[0], fog[1]);
   const camera = new THREE.PerspectiveCamera(W3_CAM.fov, 1, .1, 120);
-  scene.add(new THREE.HemisphereLight(0xeef6ff, 0x8fa3c4, 2));
-  const sun = new THREE.DirectionalLight(0xffeedd, 1.8); sun.position.set(6, 12, 8); scene.add(sun);
+  /* opts.night: ánh trăng xanh nhạt thay nắng (vẫn đủ sáng để bé nhìn rõ); mặc định là ban ngày như cũ */
+  const night = !!opts.night;
+  scene.add(night ? new THREE.HemisphereLight(0xa9b8ff, 0x2a2c55, 1.7) : new THREE.HemisphereLight(0xeef6ff, 0x8fa3c4, 2));
+  const sun = night ? new THREE.DirectionalLight(0xd2dcff, 1.25) : new THREE.DirectionalLight(0xffeedd, 1.8);
+  sun.position.set(night ? -5 : 6, 12, 8); scene.add(sun);
 
   const ground = new THREE.Mesh(new THREE.CircleGeometry(1, 64), new THREE.MeshLambertMaterial({ color: opts.ground != null ? opts.ground : 0xf2f6fc }));
   ground.rotation.x = -Math.PI / 2; ground.scale.set(bound.rx + 10, bound.rz + 10, 1); scene.add(ground);
 
-  /* hạt rơi quanh camera: 'snow' (300 tuyết, mặc định) | 'petals' (120 cánh hoa) | 'none' */
-  const kind = opts.particles || 'snow', petals = kind === 'petals';
-  const N = petals ? 120 : 300;
+  /* hạt quanh camera: 'snow' (300 tuyết rơi, mặc định) | 'petals' (120 cánh hoa rơi) | 'fireflies' (70 đốm sáng vàng bay lên chậm) | 'none' */
+  const kind = opts.particles || 'snow', petals = kind === 'petals', flies = kind === 'fireflies';
+  const N = petals ? 120 : flies ? 70 : 300;
   let snow = null, snowGeo = null;
   if (kind !== 'none') {
     const snowPos = new Float32Array(N * 3);
     for (let i = 0; i < N; i++) snowPos.set([(Math.random() - .5) * 30, Math.random() * 12, (Math.random() - .5) * 30], i * 3);
     snowGeo = new THREE.BufferGeometry(); snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
-    const c = petals ? '255,183,201' : '255,255,255';   // hồng #ffb7c9 hoặc trắng
-    snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ size: petals ? .14 : .09, transparent: true, depthWrite: false,
+    const c = petals ? '255,183,201' : flies ? '255,226,130' : '255,255,255';   // hồng #ffb7c9, vàng ấm hoặc trắng
+    snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ size: petals ? .14 : flies ? .2 : .09, transparent: true, depthWrite: false,
+      blending: flies ? THREE.AdditiveBlending : THREE.NormalBlending, fog: !flies,
       map: _w3Radial(THREE, [[0, `rgba(${c},1)`], [.5, `rgba(${c},.8)`], [1, `rgba(${c},0)`]]) }));
     scene.add(snow);   // map của material được dispose() gom qua scene.traverse
   }
@@ -367,11 +373,12 @@ async function w3Create(canvas, opts) {
       const s = .3 + .3 * Math.abs(Math.sin(t * 4 + p.phase)); p.spark.scale.setScalar(s); p.spark.material.rotation = t * 2;
     }
     if (snow) {
-      const a = snowGeo.attributes.position, fall = petals ? .5 : 1, sway = petals ? .6 : .2;
+      const a = snowGeo.attributes.position, fall = petals ? .5 : flies ? -.25 : 1, sway = petals ? .6 : flies ? .5 : .2;
       for (let i = 0; i < N; i++) {
         let y = a.array[i * 3 + 1] - dt * (.8 + (i % 5) * .15) * fall;
         a.array[i * 3] += Math.sin(t + i) * dt * sway;
-        a.array[i * 3 + 1] = y < 0 ? 12 : y;
+        if (flies) a.array[i * 3 + 2] += Math.cos(t * .7 + i) * dt * sway;
+        a.array[i * 3 + 1] = y < 0 ? 12 : y > 12 ? 0 : y;
       }
       a.needsUpdate = true; snow.position.set(look.x, 0, look.z);
     }

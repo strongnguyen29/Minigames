@@ -176,3 +176,18 @@ test('một bên có tet, bên kia chưa có', () => {
   const t = { day:'2027-2-6', done:['goat'], found:[], bonus:false };
   assert.deepEqual(merge({ tet:t }, {}).tet, t);
 });
+
+test('trungthu cùng ngày hợp việc và đồ', () => {
+  const r = merge({ trungthu:{ day:'2027-9-15', done:['hang'], found:[1], bonus:false } },
+                  { trungthu:{ day:'2027-9-15', done:['cuoi'], found:[1,4], bonus:true } });
+  assert.deepEqual(r.trungthu, { day:'2027-9-15', done:['hang','cuoi'], found:[1,4], bonus:true });
+});
+test('trungthu khác ngày lấy ngày mới hơn, không đụng tet', () => {
+  const r = merge({ trungthu:{ day:'2027-9-15', done:['hang'], found:[1], bonus:true }, tet:{ day:'2027-2-6', done:['ongdo'], found:[], bonus:false } },
+                  { trungthu:{ day:'2027-9-16', done:['rabbit'], found:[2], bonus:false } });
+  assert.equal(r.trungthu.day, '2027-9-16'); assert.deepEqual(r.trungthu.done, ['rabbit']); assert.equal(r.trungthu.bonus, false);
+  assert.deepEqual(r.tet.done, ['ongdo']);
+});
+test('bản lưu cũ không có trungthu', () => {
+  assert.deepEqual(merge({}, {}).trungthu, { day:'', done:[], found:[], bonus:false });
+});

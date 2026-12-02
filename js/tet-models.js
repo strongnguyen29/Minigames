@@ -12,7 +12,8 @@ const TK_C = {
   string: 0xf3e6c4, brown: 0x7a4e2d, bamboo: 0x8bc34a, pink: 0xf28b82, horn: 0xd9c49a, melon: 0x2f6b2a, melonIn: 0xff5252
 };
 
-function tetKit(THREE) {
+/* opt.glow: đèn lồng tự phát sáng (dùng cho cảnh đêm, ví dụ làng Trung Thu); làng Tết không truyền opt */
+function tetKit(THREE, opt = {}) {
   const mats = {}, geos = {};
   /* một material cho mỗi màu (và mỗi tuỳ chọn), dùng chung trong kit */
   const M = (c, o) => { const k = c + (o ? JSON.stringify(o) : ''); return mats[k] || (mats[k] = new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .8, flatShading: true }, o))); };
@@ -50,7 +51,7 @@ function tetKit(THREE) {
   /* đèn lồng đỏ tròn có chóp vàng và tua (cao ≈ 2.6*r), tâm ở (x,y,z) */
   function lantern(p, r, x, y, z) {
     const g = new THREE.Group(); g.position.set(x, y, z); p.add(g);
-    ball(g, r, TK_C.red, 0, 0, 0, [1, .85, 1]);
+    ball(g, r, opt.glow ? M(TK_C.red, { emissive: 0xff3a1a, emissiveIntensity: .85 }) : TK_C.red, 0, 0, 0, [1, .85, 1]);
     for (const s of [-1, 1]) cyl(g, r * .5, r * .5, r * .22, TK_C.gold, 0, s * r * .85, 0, 8);
     cyl(g, r * .08, r * .08, r * .7, TK_C.gold, 0, -r * 1.3, 0, 5);
     return g;

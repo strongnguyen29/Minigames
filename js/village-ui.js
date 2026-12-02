@@ -1,4 +1,4 @@
-/* Giao diện làng 3D dùng chung (Noel, Tết): màn chọn đồ, màn làng, hộp thoại với nhân vật, tìm đồ và ăn mừng.
+/* Giao diện làng 3D dùng chung (Noel, Tết, Trung Thu): màn chọn đồ, màn làng, hộp thoại với nhân vật, tìm đồ và ăn mừng.
    Mỗi làng đưa vào một cấu hình (cfg):
    {logic,                          // từ makeVillage (js/village.js)
     title, icon, btnCls, waitIcon,  // tên làng, biểu tượng, lớp nút "Vào làng", biểu tượng màn chờ
@@ -7,6 +7,7 @@
     world:{bound, base, sky?, ground?, particles?},   // đưa thẳng vào w3Create
     map:{start, npcs:{id:{x,z,r,rotY?,meet}}},
     around:{x,z,r}|null,            // vật cản lớn giữa làng mà đường đi phải vòng qua
+    deco?:'<html>',                 // trang trí tĩnh phủ lên canvas (vd. mặt trăng của làng Trung Thu), không bắt chạm
     build:async (w,my)=>void,       // dựng cảnh tĩnh riêng của làng
     npcObj:async (w,npc)=>Object3D|null, itemObj:async (w,item)=>Object3D|null}
    Chỉ một làng mở tại một thời điểm: vilCfg là làng đang mở. */
@@ -54,7 +55,7 @@ function vilVillage(cfg){
   vilPlanCur=C.logic.plan(C.logic.state().day);
   app.innerHTML=screenHTML({mascot:{emo:'happy',size:'sm'},cls:'vil vil-'+C.logic.id,
     top:`<div class="ttl xtop"><button class="back" onclick="goTap(this,home)">⬅️</button><div class="xbar" id="xbar"></div><span class="coin" id="xcoin">⭐ ${balance()}</span></div>`,
-    body:`<canvas class="xcv" id="xcv"></canvas><div class="xwait" id="xwait"><span>${C.waitIcon}</span>Kuromi đang dẫn đường…</div>
+    body:`<canvas class="xcv" id="xcv"></canvas>${C.deco||''}<div class="xwait" id="xwait"><span>${C.waitIcon}</span>Kuromi đang dẫn đường…</div>
       <div class="xdlg" id="xdlg"></div><div id="tt"></div>`});
   if(!w3Supported())return vilFail();
   vilBar();
