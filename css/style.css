@@ -608,6 +608,11 @@ h2{text-align:center;margin:8px 0 14px}
 .xwait{position:absolute;inset:0;z-index:3;padding-top:calc(var(--u)*6);display:flex;flex-direction:column;gap:calc(var(--u)*1);color:var(--ink)}
 .vil-xmas .xwait{background:linear-gradient(#cfe6fb,#f2f6fc)}
 .vil-tet .xwait{background:linear-gradient(#ffe7a8,#fff6dc)}
+.vil-trungthu .xwait{background:linear-gradient(#1b2350,#3a3f7a);color:#fff3c4}
+/* mặt trăng rằm của làng Trung Thu: phủ lên canvas, không bắt chạm */
+.vil .xmoon{position:absolute;right:calc(var(--u)*4);top:calc(var(--u)*11.5);z-index:2;width:calc(var(--u)*9);height:calc(var(--u)*9);border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 32% 30%,rgba(230,205,140,.55) 0 9%,transparent 10%),radial-gradient(circle at 64% 58%,rgba(230,205,140,.5) 0 13%,transparent 14%),radial-gradient(circle at 40% 70%,rgba(230,205,140,.4) 0 6%,transparent 7%),radial-gradient(circle at 42% 40%,#fffdf0,#fff1b8 55%,#f6d77e);
+  box-shadow:0 0 calc(var(--u)*3) calc(var(--u)*1) rgba(255,240,180,.55),0 0 calc(var(--u)*9) calc(var(--u)*3) rgba(255,230,150,.22)}
 .xwait span{font-size:calc(var(--u)*8);animation:spin 3s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .xdlg{display:none;position:absolute;z-index:6;left:calc(var(--u)*23);right:calc(var(--u)*2);bottom:calc(var(--u)*2);max-height:calc(100% - var(--u)*14);overflow-y:auto}

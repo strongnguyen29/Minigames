@@ -39,3 +39,11 @@ test('bản lưu cũ không có tet thì được bù', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(g.get('freshSave().tet'))), empty);
   assert.equal(g.get('freshSave().tet===DEF.tet'), false);
 });
+
+test('bản lưu cũ không có trungthu thì được bù', () => {
+  const g = withSaved({ name:'Mai' });
+  const empty = { day:'', done:[], found:[], bonus:false };
+  assert.deepEqual(JSON.parse(JSON.stringify(g.get('S.trungthu'))), empty);
+  assert.deepEqual(JSON.parse(JSON.stringify(g.get('freshSave().trungthu'))), empty);
+  assert.equal(g.get('freshSave().trungthu===DEF.trungthu'), false);
+});

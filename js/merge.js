@@ -45,7 +45,7 @@ function mergeChore(a,b){
   [a.cnt,b.cnt].forEach(src=>{for(const d in src||{}){const t=cnt[d]=cnt[d]||{};for(const k in src[d]||{})t[k]=Math.max(t[k]||0,src[d][k]||0)}});
   return{log:JSON.parse(JSON.stringify(log)),extra:Object.values(ex).map(e=>({...e})),cnt};
 }
-/* S.xmas và S.tet (cùng dạng): cùng ngày thì hợp việc và đồ; khác ngày thì lấy ngày mới hơn; thiếu bên nào thì lấy bên còn lại */
+/* S.xmas, S.tet và S.trungthu (cùng dạng): cùng ngày thì hợp việc và đồ; khác ngày thì lấy ngày mới hơn; thiếu bên nào thì lấy bên còn lại */
 const VILLAGE_EMPTY=()=>({day:'',done:[],found:[],bonus:false});
 function mergeVillage(a,b){
   a=a||VILLAGE_EMPTY();b=b||VILLAGE_EMPTY();
@@ -75,6 +75,7 @@ function mergeSave(local,remote,priceOf,base){
   out.giftSongs=union(local.giftSongs,remote.giftSongs);
   out.xmas=mergeVillage(local.xmas,remote.xmas);
   out.tet=mergeVillage(local.tet,remote.tet);
+  out.trungthu=mergeVillage(local.trungthu,remote.trungthu);
   /* sao đổi phút nghe: mỗi máy chỉ tăng phần của mình → max từng máy */
   const ls={};
   [local.listenSpent,remote.listenSpent].forEach(src=>{for(const d in src||{})ls[d]=Math.max(ls[d]||0,src[d]||0)});

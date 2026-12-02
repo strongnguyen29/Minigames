@@ -99,6 +99,22 @@ async function run(browser, url, [name, w, h]) {
     } else fails.push(`${name}: làng 3D không dựng được (hiện .xfail)`);
     await tap(pg, '.ttl .back'); await pg.waitForSelector('.hgrid');
   });
+  await step('làng trung thu', async () => {
+    await pg.locator('.hgrid .gc', { hasText: 'Làng Trung Thu' }).click();
+    await pg.waitForSelector('#xgo'); await pg.waitForTimeout(500);
+    await notCovered(pg, '#xgo', `${name} làng chọn đồ`); await noHScroll(pg, `${name} làng chọn đồ`);
+    await shot(pg, `${name}-trungthu-pick`);
+    await pg.locator('#xgo').click();
+    await pg.waitForSelector('.vil canvas, .xfail', { timeout: 20000 }); await pg.waitForTimeout(1500);
+    await shot(pg, `${name}-trungthu-village`);
+    if (await pg.locator('.vil canvas').count()) {
+      await pg.evaluate(() => ttTalk(Object.keys(TT_V.plan(dayStr(new Date())).quiz)[0]));
+      await pg.waitForSelector('#xdlg .ch'); await pg.waitForTimeout(500);
+      await notCovered(pg, '#xdlg .ch', `${name} đố trong làng`); await noHScroll(pg, `${name} đố trong làng`);
+      await shot(pg, `${name}-trungthu-quiz`);
+    } else fails.push(`${name}: làng 3D không dựng được (hiện .xfail)`);
+    await tap(pg, '.ttl .back'); await pg.waitForSelector('.hgrid');
+  });
   await step('màn chơi', async () => {
     await pg.locator('.hgrid .gc').nth(2).click();            // Gộp số
     await pg.waitForSelector('.lvn'); await pg.waitForTimeout(600);
