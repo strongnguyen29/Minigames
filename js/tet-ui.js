@@ -2,7 +2,7 @@
 
 /* ============ Bản đồ làng (dữ liệu cố định) ============
    Trục x sang phải, z về phía camera (xuống dưới màn hình). Nhà và vật to đặt sát rìa bắc,
-   vì phía sau vật cao (bắc) bị che khi nhìn từ camera nghiêng 50°. */
+   vì phía sau vật cao (bắc) bị che khi nhìn từ camera nghiêng 40°. */
 const TET_MARKET={x:0,z:-2.4};            // tâm vòng bao chợ Tết (5 sạp hình chữ U mở về nam)
 const TET_MAP=(()=>{
   const bound={rx:24,rz:16},props=[];

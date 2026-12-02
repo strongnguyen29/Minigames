@@ -5,7 +5,7 @@
 const W3_SNOW_H = 1.06;      // chiều cao người tuyết trong kit (đo bằng Box3), làm thước đo
 const W3_SPEED = 3;          // tốc độ đi của bé (đơn vị/giây)
 const W3_RADIUS = .3;        // bán kính va chạm của bé
-const W3_CAM = { fov: 40, tilt: 50 * Math.PI / 180, dist: 13 };
+const W3_CAM = { fov: 40, tilt: 40 * Math.PI / 180, dist: 12 };
 
 /* Đi một bước (dài tối đa step) về phía target; gặp vật cản thì trượt theo mép, kẹt thì đứng yên */
 function w3Move(pos, target, step, obstacles, bound, radius) {
@@ -295,19 +295,35 @@ async function w3Create(canvas, opts) {
     onTap(cb) { tapCb = cb; },
     onPickup(cb) { pickCb = cb; },
     onFrame(cb) { ticks.push(cb); },
+    /* camera thu gần mặt npc (nhìn ngang) khi nói chuyện; clearFocus trả về góc nhìn chéo */
+    focusNpc(id) { focus = npcs.find(v => v.id === id) || null; },
+    clearFocus() { focus = null; },
     /* đi tới (x,z), dừng khi cách đích ≤ stopDist; onArrive(tới nơi thật hay bị kẹt) */
     walkTo(x, z, stopDist = 0, onArrive) { walk = { x, z, stopDist, onArrive }; },
     dispose
   };
 
-  /* camera: nhìn chéo xuống ~50°, đi theo bé bằng lerp; màn dọc thì lùi xa hơn cho thấy đủ */
+  /* camera: nhìn chéo xuống ~40°, đi theo bé bằng lerp; màn dọc thì lùi xa hơn cho thấy đủ */
   const look = new THREE.Vector3(), goal = new THREE.Vector3();
+  const fPos = new THREE.Vector3(), fLook = new THREE.Vector3(), cPos = new THREE.Vector3(), cLook = new THREE.Vector3();
+  let focus = null, fk = 0;   // focus: npc đang nói chuyện → camera áp sát mặt, nhìn ngang; fk = mức chuyển 0..1
   function placeCamera(k) {
     goal.set(player ? player.x : 0, .6, player ? player.z : 0);
     look.lerp(goal, k);
     const d = W3_CAM.dist * Math.max(1, Math.min(1.35, .8 / camera.aspect));
-    camera.position.set(look.x, look.y + d * Math.sin(W3_CAM.tilt), look.z + d * Math.cos(W3_CAM.tilt));
-    camera.lookAt(look);
+    cPos.set(look.x, look.y + d * Math.sin(W3_CAM.tilt), look.z + d * Math.cos(W3_CAM.tilt));
+    fk += ((focus ? 1 : 0) - fk) * Math.min(1, k * .8);
+    if (focus && fk > .001) {
+      /* đứng trước mặt npc (hơi lệch về phía bé), ngang tầm mắt; màn dọc lùi xa hơn một chút */
+      const n = focus, lean = player ? Math.max(-1, Math.min(1, (player.x - n.x) * .35)) : 0, len = Math.hypot(lean, 1);
+      const dist = Math.max(1.9, n.h * 1.25) * Math.max(1, Math.min(1.5, .8 / camera.aspect));
+      fPos.set(n.x + lean / len * dist, n.h * .78, n.z + 1 / len * dist);
+      fLook.set(n.x, n.h * .6, n.z);
+    }
+    cLook.copy(look);
+    if (fk > .001) { cPos.lerp(fPos, fk); cLook.lerp(fLook, fk); }
+    camera.position.copy(cPos);
+    camera.lookAt(cLook);
   }
   const snapCamera = () => placeCamera(1);
 
@@ -373,7 +389,8 @@ async function w3Create(canvas, opts) {
     for (const n of npcs) {
       n.obj.position.y = Math.abs(Math.sin(t * 2.4 + n.phase)) * .04;
       let goal = n.rotY;
-      if (player && Math.hypot(player.x - n.x, player.z - n.z) < 4) goal = Math.atan2(player.x - n.x, player.z - n.z);
+      if (n === focus) goal = Math.atan2(camera.position.x - n.x, camera.position.z - n.z);   // quay mặt về camera
+      else if (player && Math.hypot(player.x - n.x, player.z - n.z) < 4) goal = Math.atan2(player.x - n.x, player.z - n.z);
       let dr = goal - n.obj.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr));
       n.obj.rotation.y += dr * Math.min(1, dt * 5);
       if (n.mark) {

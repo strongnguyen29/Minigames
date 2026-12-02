@@ -226,6 +226,7 @@ function vilDlg(id,{say='',body='',btns=''}={}){
   const d=$('#xdlg');if(!d)return;
   const p=vilNpc(id);
   vilDlgOn=true;
+  if(vilWorld&&vilWorld.focusNpc)vilWorld.focusNpc(id);
   d.innerHTML=`<div class="xbox card3d"><div class="xwho"><span class="xic">${vilCfg.npcIcons[id]}</span><b>${esc(p.name)}</b>
     <button class="xx" onclick="vilClose()" aria-label="Đóng">✖</button></div>
     <div class="xsay">${esc(say)}</div>${body}${btns?`<div class="row xbtns">${btns}</div>`:''}</div>`;
@@ -233,6 +234,7 @@ function vilDlg(id,{say='',body='',btns=''}={}){
 }
 function vilClose(){
   vilTok++;voice.stop();vilSess=null;vilDlgOn=false;
+  if(vilWorld&&vilWorld.clearFocus)vilWorld.clearFocus();
   const d=$('#xdlg');if(d){d.classList.remove('on');d.innerHTML=''}
 }
 /* sang ngày mới khi đang chơi: tiến độ hôm qua không còn, dựng lại làng đang mở cho ngày mới */

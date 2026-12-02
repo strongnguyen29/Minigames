@@ -3,7 +3,7 @@
 
 /* ============ Bản đồ làng (dữ liệu cố định) ============
    Trục x sang phải, z về phía camera (xuống dưới màn hình). Nhà, cây đa và vật to đặt sát rìa bắc,
-   vì phía sau vật cao (bắc) bị che khi nhìn từ camera nghiêng 50°. */
+   vì phía sau vật cao (bắc) bị che khi nhìn từ camera nghiêng 40°. */
 const TT_FEAST={x:0,z:-2};             // tâm mâm cỗ trông trăng giữa làng (cả vòng đèn lồng giấy quanh mâm)
 const TT_MAP=(()=>{
   const bound={rx:24,rz:16},props=[];

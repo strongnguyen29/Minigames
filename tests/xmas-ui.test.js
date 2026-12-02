@@ -106,7 +106,7 @@ test('bản đồ: chỗ giấu và nhân vật ở chỗ trống, trong biên, 
     .concat(...M.cabins.map(c => JSON.parse(g.get(`JSON.stringify(xmasCabinSolids(${JSON.stringify(c)}))`))));
   const npcs = Object.entries(M.npcs).map(([id, n]) => ({ id, ...n }));
   const inBound = (p, m) => (p.x / (M.bound.rx - m)) ** 2 + (p.z / (M.bound.rz - m)) ** 2 <= 1;
-  /* nhà cao ~4,6: camera nghiêng 50° nên phần đất phía bắc nhà (z nhỏ hơn) bị che khoảng 4 đơn vị */
+  /* nhà cao ~4,6: camera nghiêng 40° nên phần đất phía bắc nhà (z nhỏ hơn) bị che khoảng 4 đơn vị */
   const hidden = p => M.cabins.some(c => Math.abs(p.x - c.x) < 3 && p.z < c.z && p.z > c.z - 6);
   for (const p of spots.concat(npcs)) {
     const tag = JSON.stringify(p);
