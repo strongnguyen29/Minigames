@@ -1,6 +1,6 @@
 /* Thị trấn có phố: vùng đi được, điểm đi được gần nhất, tìm đường theo phố và ngõ, phố quyết định hướng camera.
    Logic thuần (không DOM, không WebGL) để test bằng node.
-   def = {plaza:{x,z,r},
+   def = {plaza:{x,z,r,hub?},                 // hub: bán kính vòng không đi được ở tâm (gốc cây thông lớn), đường đi vòng quanh
           roads:[{id,yaw,x0,z0,x1,z1,half}],   // half: nửa bề rộng đi được (lòng phố + sân trước nhà); yaw camera (độ, 0 nhìn về −z)
           lanes:[{id,pts:[[x,z],…],half}],      // ngõ: đường gấp khúc, hai đầu nằm trên phố
           lots:[{x,z,w,d,yaw}],                 // vật cản chữ nhật (nhà, sạp, hồ); yaw radian như rotation.y của three
@@ -29,9 +29,10 @@ function townMake(def) {
   const roadHit = (x, z, r) => townSeg(x, z, r.x0, r.z0, r.x1, r.z1);
   const laneHit = (x, z, l) => l.segs.reduce((b, s) => { const h = townSeg(x, z, ...s); return h.d < b.d ? h : b }, { d: Infinity });
   const inPlaza = (x, z, m = 0) => Math.hypot(x - P.x, z - P.z) <= P.r + m;
+  const hub = P.hub || 0, inHub = (x, z) => hub > 0 && Math.hypot(x - P.x, z - P.z) < hub;
   function walkable(x, z) {
     const open = inPlaza(x, z) || roads.some(r => roadHit(x, z, r).d <= r.half) || lanes.some(l => laneHit(x, z, l).d <= l.half);
-    return open && !inLot(x, z, TOWN_LOT_PAD);
+    return open && !inLot(x, z, TOWN_LOT_PAD) && !inHub(x, z);
   }
   /* đoạn thẳng a→b đi được hết (lấy mẫu) */
   function lineOK(a, b) {
@@ -48,7 +49,11 @@ function townMake(def) {
       const d = Math.hypot(x - cx, z - cz), k = d > 1e-9 ? Math.min(d, Math.max(0, half - .05)) / d : 0;
       cand.push({ x: cx + (x - cx) * k, z: cz + (z - cz) * k, cx, cz });
     };
-    toward(P.x, P.z, P.r);
+    if (hub > 0) {   // quảng trường có gốc cây ở tâm: ứng viên nằm giữa vòng hub và mép quảng trường
+      const d = Math.hypot(x - P.x, z - P.z), ux = d > 1e-9 ? (x - P.x) / d : 0, uz = d > 1e-9 ? (z - P.z) / d : 1;
+      const r = Math.min(P.r - .05, Math.max(hub + .3, d));
+      cand.push({ x: P.x + ux * r, z: P.z + uz * r, cx: P.x + ux * (hub + .3), cz: P.z + uz * (hub + .3) });
+    } else toward(P.x, P.z, P.r);
     for (const r of roads) { const h = roadHit(x, z, r); toward(h.x, h.z, r.half) }
     for (const l of lanes) { const h = laneHit(x, z, l); toward(h.x, h.z, l.half) }
     cand.sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
@@ -67,9 +72,13 @@ function townMake(def) {
   const nodes = [], edges = [];   // edges: [i, j]
   const node = (x, z) => nodes.push({ x, z }) - 1;
   const link = (i, j) => edges.push([i, j]);
-  const centre = node(P.x, P.z);
+  /* tâm quảng trường: một nút, hoặc khi có hub thì vòng 8 nút quanh gốc cây nối nhau */
+  const ringR = (hub + P.r) / 2;
+  const hubs = hub > 0 ? Array.from({ length: 8 }, (_, i) => node(P.x + Math.sin(i * Math.PI / 4) * ringR, P.z - Math.cos(i * Math.PI / 4) * ringR)) : [node(P.x, P.z)];
+  if (hubs.length > 1) hubs.forEach((id, i) => link(id, hubs[(i + 1) % hubs.length]));
+  const hubNear = (x, z) => hubs.reduce((b, id) => (Math.hypot(nodes[id].x - x, nodes[id].z - z) < Math.hypot(nodes[b].x - x, nodes[b].z - z) ? id : b), hubs[0]);
   const onRoad = roads.map(() => []);   // [{t, i}]
-  roads.forEach((r, k) => { onRoad[k].push({ t: 0, i: node(r.x0, r.z0) }, { t: 1, i: node(r.x1, r.z1) }); link(centre, onRoad[k][0].i) });
+  roads.forEach((r, k) => { onRoad[k].push({ t: 0, i: node(r.x0, r.z0) }, { t: 1, i: node(r.x1, r.z1) }); link(hubNear(r.x0, r.z0), onRoad[k][0].i) });
   for (const l of lanes) {
     const ids = l.pts.map(([x, z]) => node(x, z));
     ids.slice(1).forEach((id, i) => link(ids[i], id));
@@ -90,7 +99,7 @@ function townMake(def) {
   /* chỗ bám vào đồ thị của một điểm: các cạnh mà hành lang chứa điểm (qua điểm chiếu), hoặc tâm quảng trường */
   function attach(p, links) {
     const id = node(p.x, p.z);
-    if (inPlaza(p.x, p.z)) links.push([id, centre]);
+    if (inPlaza(p.x, p.z)) for (const h of hubs) if (hubs.length === 1 || lineOK(p, nodes[h])) links.push([id, h]);
     const segEdges = edges.map(([i, j]) => ({ i, j, h: townSeg(p.x, p.z, nodes[i].x, nodes[i].z, nodes[j].x, nodes[j].z) }));
     let hits = segEdges.filter(e => e.h.d <= 6 && lineOK(p, e.h));
     if (!hits.length) hits = segEdges.sort((a, b) => a.h.d - b.h.d).slice(0, 1);

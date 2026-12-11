@@ -75,13 +75,15 @@ function pcLoad() {
        (yaw null: tấm giấy quay về phía camera, quay theo khi camera đổi hướng)
      w.stamp(key, make) → bản sao của món in sẵn (make chạy một lần cho mỗi key; khu bị dỡ không giải phóng hình dùng chung)
      w.ground(rect, draw, {ppu}): in nền giấy cho một khu (draw nhận bộ công cụ vẽ: g, X, Z, ppu, rnd, washes, torn, bandOf, line, water, drifts)
-     w.lamp(x, y, z, k), w.glow(group), w.chimney(x, y, z)
+     w.lamp(x, y, z, k), w.glow(group), w.chimney(top): khói cho ống khói (top = userData.chimneyTop của nhà hộp: {object, offset});
+       khói chỉ bay ở các ống khói gần bé nhất (PC_SMOKE[mức puffs] chỗ)
      w.yield(): nhường khung hình khi dựng lâu (gọi thường xuyên trong buildZone); thế giới đã giải phóng thì ném PC_GONE
      w.ready: Promise, xong khi các khu quanh chỗ xuất hiện đã dựng; w.lift(on): hộp thoại mở thì đẩy góc nhìn
      w.debug: {yaw(), zone(), fps(), built()} */
 const PC_GONE = { gone: true };   // ném ra khi thế giới đã bị giải phóng giữa lúc dựng
 const PC_HERO_H = 5.1;           // chiều cao búp bê (đơn vị thế giới)
-const PC_AHEAD = 16;             // camera nhìn trước mặt bé một đoạn theo hướng phố (bé ở nửa dưới màn hình)
+const PC_AHEAD = 16;
+const PC_SMOKE = { near: 4, all: 12 };   // số ống khói có khói cùng lúc theo PC_LEVELS[...].puffs             // camera nhìn trước mặt bé một đoạn theo hướng phố (bé ở nửa dưới màn hình)
 
 async function pcCreate(canvas, opts) {
   const K = await pcLoad();
@@ -286,6 +288,7 @@ async function pcCreate(canvas, opts) {
     for (const o of z.occluders) occluders.splice(occluders.indexOf(o), 1);
     for (let i = obstacles.length - 1; i >= 0; i--) if (obstacles[i].zone === id) obstacles.splice(i, 1);
     for (const c of z.chimneys) chimneys.splice(chimneys.indexOf(c), 1);
+    if (smokeAt) { const keep = smokeAt.filter(c => !z.chimneys.includes(c)); smokeAt.length = 0; smokeAt.push(...keep) }
     for (const h of z.hinges) { const i = live.indexOf(h); if (i >= 0) live.splice(i, 1) }
     freeGroup(z.group);
   }
@@ -344,7 +347,7 @@ async function pcCreate(canvas, opts) {
     card, put, ground, stamp, yield: yieldFrame,
     lamp(x, y, z, k = 1) { lamps.push([x, y, z, k]) },
     glow(group) { glowers.push(group); group.traverse(o => o.userData.setGlow && o.userData.setGlow(.35)) },
-    chimney(x, y, z) { if (cur) { const c = new THREE.Vector3(x, y, z); chimneys.push(c); cur.chimneys.push(c) } },
+    chimney(top) { if (cur && top && top.object) { chimneys.push(top); cur.chimneys.push(top) } },
     get zone() { return cur ? cur.id : null },
     ready: null,
     lift(on) { lifted = !!on },
@@ -527,16 +530,29 @@ async function pcCreate(canvas, opts) {
       }
     }
     placeCamera(Math.min(1, dt * 4));
+    smokeT += dt; if (smokeT > .5) { smokeT = 0; pickSmoke() }
     if (life) life.update(dt, look);
     pumpZones();
     for (const f of ticks) f(dt, t);
   }
 
   /* tuyết rơi bằng bông tuyết giấy */
-  let life = null;
+  let life = null, smokeAt = null, smokeT = 0;
+  const _cp = new THREE.Vector3();
+  function pickSmoke() {   // ống khói đã dựng xong (đứng thẳng) gần bé nhất
+    if (!smokeAt || !player) return;
+    const cap = PC_SMOKE[Q.puffs] || 4;
+    const list = chimneys.map(c => { c.object.getWorldPosition(_cp); return { c, d: Math.hypot(_cp.x - player.x, _cp.z - player.z) } })
+      .filter(o => o.d < 60).sort((a, b) => a.d - b.d).slice(0, cap);
+    smokeAt.length = 0; for (const o of list) smokeAt.push(o.c);
+  }
   try {
     life = LIFE.createLife({ scene, camera, heroHeight: PC_HERO_H, seed: 41, wind: [.6, .2] });
     life.fallers({ count: Q.snow, cut: 'flake', colors: ['#ffffff', '#f2f6fb', '#e6eef8'], size: [.18, .3], fall: [.5, .9], land: 12 });
+    /* khói: paper-life đọc smokeAt theo tham chiếu mỗi khung hình; sức chứa cố định, đổ các ống khói gần nhất vào */
+    smokeAt = new Array(PC_SMOKE[Q.puffs] || 4).fill([0, -50, 0]);
+    life.puffs({ at: smokeAt, perEmitter: 3, life: 4.5, rise: .3, size: [.1, .22], colors: ['#f3f5f8', '#e6ebf1'] });
+    smokeAt.length = 0;
     life.reset(look);
   } catch (e) { console.warn('Không tạo được tuyết rơi', e); life = null }
 

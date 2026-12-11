@@ -107,3 +107,37 @@ test('yawOf: n 0, e −90, w 90, s 180', () => {
     {id:'w',yaw:90,x0:-9,z0:0,x1:-60,z1:0,half:5},{id:'s',yaw:180,x0:0,z0:9,x1:0,z1:60,half:5}]})`);
   assert.deepEqual(['n', 'e', 'w', 's'].map(id => g.get(`T.yawOf('${id}')`)), [0, -90, 90, 180]);
 });
+
+/* quảng trường có vòng cản ở tâm (gốc cây thông lớn): plaza.hub là bán kính không đi được quanh tâm */
+function hubTown() {
+  const g = loadGame(FILES);
+  g.run(`var D=${DEF};D.plaza.hub=2.6;var T=townMake(D)`);
+  return g;
+}
+
+test('quảng trường có hub: tâm không đi được, vòng ngoài hub đi được', () => {
+  const g = hubTown();
+  assert.equal(g.get('T.walkable(0,0)'), false);
+  assert.equal(g.get('T.walkable(1.5,-1.5)'), false);
+  assert.equal(g.get('T.walkable(0,5)'), true);
+  assert.equal(g.get('T.walkable(0,-30)'), true, 'phố vẫn đi được');
+});
+
+test('quảng trường có hub: đi xuyên quảng trường thì vòng qua gốc cây, mọi đoạn đều đi được', () => {
+  const g = hubTown();
+  for (const [a, b] of [[{ x: 0, z: 8 }, { x: 0, z: -30 }], [{ x: -6, z: 0 }, { x: 40, z: 0 }], [{ x: 0, z: 8 }, { x: 0, z: -8 }]]) {
+    const pts = J(g, `T.path(${a.x},${a.z},${b.x},${b.z})`);
+    assert.ok(pts.length >= 2, 'phải đi vòng, không đi thẳng');
+    assert.ok(allWalkable(g, a, pts), JSON.stringify(pts));
+    const end = pts[pts.length - 1];
+    assert.ok(Math.hypot(end.x - b.x, end.z - b.z) < .01);
+  }
+});
+
+test('quảng trường có hub: chạm vào gốc cây thì nearest đẩy ra ngoài hub', () => {
+  const g = hubTown();
+  const p = J(g, 'T.nearest(0.5,0.2)');
+  assert.ok(Math.hypot(p.x, p.z) > 2.6, JSON.stringify(p));
+  assert.equal(g.get(`T.walkable(${p.x},${p.z})`), true);
+  assert.ok(Math.hypot(p.x - .5, p.z - .2) < 3.5);
+});

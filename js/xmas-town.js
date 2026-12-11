@@ -86,7 +86,7 @@ XMAS_LOTS.forEach(o => { o.zone = xmasZoneOf(o.x, o.z) });
 
 /* ---- định nghĩa thị trấn cho townMake ---- */
 const XMAS_TOWN_DEF = {
-  plaza: { x: 0, z: 0, r: 9 },
+  plaza: { x: 0, z: 0, r: 9, hub: 2.6 },   // hub: gốc cây thông lớn giữa quảng trường
   roads: XMAS_ROADS,
   lanes: XMAS_RINGS.flatMap((R, k) => [[1, -1], [1, 1], [-1, 1], [-1, -1]].map(([sx, sz], q) => {
     const n = Math.round(R / 4);
