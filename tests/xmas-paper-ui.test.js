@@ -3,7 +3,7 @@ const { loadGame } = require('./helpers/load');
 const FILES = ['js/core.js','js/merge.js','js/questions.js','js/rewards.js','js/lines.js','audio/voice/manifest.js','js/voice.js',
   'js/music.js','js/scene.js','js/mascot.js','js/shop.js','js/radio.js','js/chat.js','js/chat-ui.js','js/chores.js','js/chores-ui.js',
   'js/sync.js','js/ui.js','js/xmas-quiz.js','js/village.js','js/xmas.js','js/world3d.js','js/town.js','js/paper3d.js',
-  'js/village-ui.js','js/xmas-ui.js','js/xmas-town.js','js/xmas-paper.js'];
+  'js/village-ui.js','js/xmas-ui.js','js/xmas-town.js','js/xmas-paper-art.js','js/xmas-paper.js'];
 const PRE = 'var setInterval=()=>1,clearInterval=()=>{};var FIREBASE_CONFIG=null;';
 const tick = (ms = 5) => new Promise(r => setTimeout(r, ms));
 const J = (g, e) => JSON.parse(g.get(`JSON.stringify(${e})`));

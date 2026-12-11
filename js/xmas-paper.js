@@ -58,7 +58,13 @@ function xmasPaperGround(w, zone) {
   });
 }
 
-/* thông phủ tuyết dùng chung một hình cho cả khu (in một lần, bản lề riêng từng cây) */
+/* thư viện hình của thế giới này (tạo một lần cho mỗi lần dựng làng) */
+function xmasPaperArt(w) {
+  if (!w.art && typeof xmasArt === 'function') w.art = xmasArt(w.K, w.paper);
+  return w.art || null;
+}
+
+/* thông tạm (khi thiếu xmasArt): viền nhiều tầng in một màu */
 function xmasPaperPine(w, h, leaf) {
   const { P2 } = w.K, r = P2.rng(Math.round(h * 100));
   const pts = [];
@@ -93,8 +99,10 @@ async function xmasPaperZone(w, zone) {
     /* cách đường đi và lô nhà một khoảng: dùng walkable với điểm lệch 4 hướng */
     if (T.walkable(x, z) || [[3, 0], [-3, 0], [0, 3], [0, -3]].some(([dx, dz]) => T.walkable(x + dx, z + dz))) continue;
     if (XMAS_LOTS.some(l => Math.hypot(l.x - x, l.z - z) < Math.max(l.w, l.d) / 2 + 2)) continue;
-    const h = 7 + r() * 3;
-    w.put(xmasPaperPine(w, h, r() < .5 ? C.pine : C.pineB), { x, z, solid: 1 });
+    /* 6 mẫu thông in sẵn, dùng lại cho cả làng; cao thấp khác nhau nhờ phóng to nhỏ */
+    const A = xmasPaperArt(w), v = Math.floor(r() * 6), h = 7.5 + (v % 3) * 1.1;
+    const tree = w.stamp('pine' + v, () => (A ? w.card(...A.pine(h)) : xmasPaperPine(w, h, v % 2 ? C.pine : C.pineB)));
+    w.put(tree, { x, z, solid: 1, scale: .85 + r() * .3 });
     if (i % 4 === 3) await w.yield();
   }
 }
@@ -113,12 +121,14 @@ const XMAS_PAPER_UI = Object.assign({}, XMAS_UI, {
   async build() {},   // cảnh dựng theo khu trong xmasPaperZone
   async npcObj(w, p) {
     if (!w.card) return null;
-    if (typeof xmasArt === 'function') return xmasArt(w).npc(p.id);
+    const A = xmasPaperArt(w);
+    if (A) return w.card(...A.npc(p.id));
     return xmasPaperBlob(w, XMAS_PAPER_TINT[p.id] || '#c8363a', 5);
   },
   async itemObj(w, item) {
     if (!w.card) return null;
-    if (typeof xmasArt === 'function') return xmasArt(w).item(item.id);
+    const A = xmasPaperArt(w);
+    if (A) return w.card(...A.item(item.id));
     return xmasPaperBlob(w, XMAS_PAPER_C.gold, 1.6);
   },
   fallback: XMAS_UI

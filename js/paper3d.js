@@ -56,9 +56,10 @@ function pcZonePlan(zones, x, z, built, near = PC_NEAR, far = PC_FAR) {
 /* nạp three và kit (nhớ kết quả; nạp lỗi thì quên để lần sau thử lại) */
 let _pcLib = null;
 function pcLoad() {
-  if (!_pcLib) _pcLib = Promise.all([import('three'), import('papercraft/paperkit-2d.js'), import('papercraft/paperkit-3d.js'),
-    import('papercraft/paper-motion.js'), import('papercraft/paper-life.js')])
-    .then(([THREE, P2, P3, motion, life]) => ({ THREE, P2, P3, motion, life }))
+  if (!_pcLib) _pcLib = Promise.all([import('three'), import('papercraft/lib/paperkit-2d.js'), import('papercraft/lib/paperkit-3d.js'),
+    import('papercraft/lib/paper-motion.js'), import('papercraft/lib/paper-life.js'),
+    import('papercraft/examples/countryside.js'), import('papercraft/examples/built-ground.js')])
+    .then(([THREE, P2, P3, motion, life, EX, BG]) => ({ THREE, P2, P3, motion, life, EX, BG }))
     .catch(e => { _pcLib = null; throw e });
   return _pcLib;
 }
@@ -69,9 +70,10 @@ function pcLoad() {
    opts = {town (townMake), zones [{id,x0,z0,x1,z1}], quality 'low'|'high', start {x,z}, sky, stock, ground,
            light {key, fill, leak}, buildZone: async (w, zone) => void}
    Riêng cho thế giới giấy (dùng trong buildZone):
-     w.K: module kit {THREE, P2, P3, motion, life}; w.Q: mức chất lượng (PC_LEVELS); w.paper: giấy dùng chung
+     w.K: module kit {THREE, P2, P3, motion, life, EX (examples/countryside.js), BG (examples/built-ground.js)}; w.Q: mức chất lượng (PC_LEVELS); w.paper: giấy dùng chung
      w.card(pts, paint, o) → tấm giấy in (makeCard); w.put(node, {x, z, yaw, solid, sway, occlude, height}) → bản lề pop-up
        (yaw null: tấm giấy quay về phía camera, quay theo khi camera đổi hướng)
+     w.stamp(key, make) → bản sao của món in sẵn (make chạy một lần cho mỗi key; khu bị dỡ không giải phóng hình dùng chung)
      w.ground(rect, draw, {ppu}): in nền giấy cho một khu (draw nhận bộ công cụ vẽ: g, X, Z, ppu, rnd, washes, torn, bandOf, line, water, drifts)
      w.lamp(x, y, z, k), w.glow(group), w.chimney(x, y, z)
      w.yield(): nhường khung hình khi dựng lâu (gọi thường xuyên trong buildZone); thế giới đã giải phóng thì ném PC_GONE
@@ -131,7 +133,7 @@ async function pcCreate(canvas, opts) {
     camera.position.set(look.x - fx * d * Math.cos(pr), look.y + d * Math.sin(pr), look.z - fz * d * Math.cos(pr));
     camera.lookAt(look);
     /* đèn chính và đèn phụ xoay cùng camera, bóng đổ sang bên và ra sau như ảnh bản thử */
-    if (Math.abs(yaw - lightYaw) > .2) {
+    if (!(Math.abs(yaw - lightYaw) <= .2)) {   // lightYaw ban đầu NaN: lần đầu luôn đặt đèn
       lightYaw = yaw;
       for (const [L, dir] of [[lights.key, KEY_DIR], [lights.fill, FILL_DIR]]) {
         const v = new THREE.Vector3(...rotY(dir, yr)).normalize();
@@ -264,11 +266,15 @@ async function pcCreate(canvas, opts) {
     slice = now();
     if (dead) throw PC_GONE;
   }
-  function freeGroup(group) {
+  /* giải phóng một nhóm; hình và vật liệu dùng chung của w.stamp (userData.shared) chỉ giải phóng khi all (lúc rời làng) */
+  function freeGroup(group, all = false) {
     const geos = new Set(), mats = new Set(), texs = new Set();
     group.traverse(o => {
-      if (o.geometry) geos.add(o.geometry);
-      [].concat(o.material || []).forEach(m => { mats.add(m); for (const k in m) if (m[k] && m[k].isTexture && m[k] !== paper.map && m[k] !== paper.normalMap) texs.add(m[k]); });
+      if (o.geometry && (all || !o.geometry.userData.shared)) geos.add(o.geometry);
+      [].concat(o.material || []).forEach(m => {
+        if (!all && m.userData.shared) return;
+        mats.add(m); for (const k in m) if (m[k] && m[k].isTexture && m[k] !== paper.map && m[k] !== paper.normalMap) texs.add(m[k]);
+      });
     });
     group.removeFromParent();
     geos.forEach(g => g.dispose()); mats.forEach(m => m.dispose()); texs.forEach(x => x.dispose());
@@ -282,6 +288,17 @@ async function pcCreate(canvas, opts) {
     for (const c of z.chimneys) chimneys.splice(chimneys.indexOf(c), 1);
     for (const h of z.hinges) { const i = live.indexOf(h); if (i >= 0) live.splice(i, 1) }
     freeGroup(z.group);
+  }
+  /* món in sẵn dùng lại nhiều lần (thông, bụi, đá): make() chạy một lần cho mỗi key, sau đó trả bản sao chung hình và vật liệu */
+  const stamps = new Map();
+  function stamp(key, make) {
+    let src = stamps.get(key);
+    if (!src) {
+      src = make();
+      src.traverse(o => { if (o.geometry) o.geometry.userData.shared = true; [].concat(o.material || []).forEach(m => { m.userData.shared = true }) });
+      stamps.set(key, src);
+    }
+    return src.clone(true);
   }
   /* dựng một khu: nền + mọi thứ trên nền, rồi bật dựng lên theo bản lề (gần trước, so le) */
   let building = null;
@@ -324,7 +341,7 @@ async function pcCreate(canvas, opts) {
 
   const world = {
     THREE, K, Q, paper, scene, camera, renderer, obstacles, town,
-    card, put, ground, yield: yieldFrame,
+    card, put, ground, stamp, yield: yieldFrame,
     lamp(x, y, z, k = 1) { lamps.push([x, y, z, k]) },
     glow(group) { glowers.push(group); group.traverse(o => o.userData.setGlow && o.userData.setGlow(.35)) },
     chimney(x, y, z) { if (cur) { const c = new THREE.Vector3(x, y, z); chimneys.push(c); cur.chimneys.push(c) } },
@@ -538,6 +555,8 @@ async function pcCreate(canvas, opts) {
     if (ro) ro.disconnect(); else window.removeEventListener('resize', resize);
     if (fpsEl) fpsEl.remove();
     for (const id of [...built.keys()]) dropZone(id);
+    for (const src of stamps.values()) freeGroup(src, true);
+    stamps.clear();
     freeGroup(scene);
     [sparkTex, hitMat, farMap].forEach(x => x.dispose());
     if (post) post.dispose();
