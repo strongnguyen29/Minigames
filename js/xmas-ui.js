@@ -116,5 +116,9 @@ const XMAS_UI={logic:XMAS_V,
   },
   itemObj:async (w,item)=>w.model(item.model,{scale:1.8})};
 const xmasHome=()=>vilHome(XMAS_UI);
-const xmasVillage=()=>vilVillage(XMAS_UI);
+/* làng Noel giấy (js/xmas-paper.js) chỉ mở khi URL có paper=1, trong lúc còn đang làm */
+function xmasPaperOn(){
+  return typeof location!=='undefined'&&/[?&]paper=1(&|$)/.test(location.search||'');
+}
+const xmasVillage=()=>vilVillage(xmasPaperOn()&&typeof XMAS_PAPER_UI!=='undefined'?XMAS_PAPER_UI:XMAS_UI);
 const xmasTalk=id=>vilTalk(id);

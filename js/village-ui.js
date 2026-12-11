@@ -9,7 +9,13 @@
     around:{x,z,r}|null,            // vật cản lớn giữa làng mà đường đi phải vòng qua
     deco?:'<html>',                 // trang trí tĩnh phủ lên canvas (vd. mặt trăng của làng Trung Thu), không bắt chạm
     build:async (w,my)=>void,       // dựng cảnh tĩnh riêng của làng
-    npcObj:async (w,npc)=>Object3D|null, itemObj:async (w,item)=>Object3D|null}
+    npcObj:async (w,npc)=>Object3D|null, itemObj:async (w,item)=>Object3D|null,
+    // tuỳ chọn cho làng dựng bằng lõi khác (làng Noel giấy, js/paper3d.js); không có thì chạy như cũ:
+    create?:async (canvas,world)=>world,   // thay w3Create; world có thể có ready (Promise) và lift(on)
+    spawnAt?:'start',               // luôn xuất hiện ở map.start (mặc định: cạnh nhân vật đầu tiên còn việc)
+    spots?:[{x,z}],                 // toạ độ chỗ giấu riêng (cùng số lượng với logic.spots)
+    talkAt?:'meet', talkNear?:number,   // đi tới map.npcs[id].meet rồi nói chuyện; "đủ gần" là talkNear
+    buildMs?:number}                // hạn màn chờ (mặc định VIL_BUILD_MS)
    Chỉ một làng mở tại một thời điểm: vilCfg là làng đang mở. */
 
 /* ============ Màn chọn đồ ============ */
@@ -61,7 +67,7 @@ function vilVillage(cfg){
   vilBar();
   vilBuild(my).catch(e=>{if(my===vilGen){console.warn(C.title+' không dựng được',e);vilFail()}});
   /* vilFail → vilLeave tăng vilGen, nên bản dựng về muộn sẽ tự giải phóng (xem vilBuild) */
-  setTimeout(()=>{if(my===vilGen&&!vilReady){console.warn(C.title+' dựng quá lâu');vilFail()}},VIL_BUILD_MS);
+  setTimeout(()=>{if(my===vilGen&&!vilReady){console.warn(C.title+' dựng quá lâu');vilFail()}},C.buildMs||VIL_BUILD_MS);
 }
 /* Không có WebGL hoặc nạp lỗi: báo nhẹ nhàng, cho về trang chủ (module nạp lỗi bị trình duyệt nhớ, nên không thử lại tại chỗ) */
 function vilFail(){
@@ -77,9 +83,10 @@ function vilFail(){
 /* phần chung: tạo thế giới, nhân vật, búp bê, chạm/nhặt, camera; cảnh riêng của làng do cfg.build dựng */
 async function vilBuild(my){
   const cv=$('#xcv'),C=vilCfg;
-  const w=await w3Create(cv,C.world);
+  const w=await (C.create||w3Create)(cv,C.world);
   if(my!==vilGen){w.dispose();return}
   vilWorld=w;
+  if(w.ready){await w.ready;if(my!==vilGen)return}
   const jobs=[C.build(w,my)];
   C.logic.npcs.forEach(p=>jobs.push(vilNpcMake(w,p,my)));
   await Promise.all(jobs);
@@ -93,6 +100,7 @@ async function vilBuild(my){
     if(!gone&&!cv.isConnected){gone=true;setTimeout(()=>{if(my===vilGen)vilLeave()})}
     /* bình thường dời camera lên bắc một chút (thanh trên che mép trên); mở hộp thoại thì lùi về nam
        để bé và nhân vật nổi lên nửa trên màn, không bị hộp thoại che */
+    if(typeof w.lift==='function'){w.lift(vilDlgOn);return}
     lift+=((vilDlgOn?(w.camera.aspect<1?.2:.34):-.08)-lift)*Math.min(1,dt*4);
     w.camera.position.z+=lift*(w.camera.position.y-.6);
   });
@@ -110,6 +118,7 @@ async function vilNpcMake(w,p,my){
 }
 /* chỗ búp bê xuất hiện: cạnh nhân vật đầu tiên còn việc; xong hết thì ở chỗ mặc định */
 function vilStartPos(){
+  if(vilCfg.spawnAt==='start')return vilCfg.map.start;
   const L=vilCfg.logic,p=L.npcs.find(n=>L.status(n.id)!=='done');
   return p?vilCfg.map.npcs[p.id].meet:vilCfg.map.start;
 }
@@ -144,7 +153,7 @@ function vilSpawn(){
     C.itemObj(w,item).then(o=>{
       if(!o||my!==vilGen||vilWorld!==w)return;
       if(L.state().found.includes(s)){delete vilPicks[s];return}
-      vilPicks[s]=w.pickup(s,o,L.spots[s]);
+      vilPicks[s]=w.pickup(s,o,(C.spots||L.spots)[s]);
     }).catch(e=>{
       console.warn('Không dựng được món đồ cần tìm',e);
       if(my===vilGen)delete vilPicks[s];   // bỏ chỗ giữ để lần sau sinh lại
@@ -192,8 +201,9 @@ function vilRoute(x,z,stop,done){
 function vilGoNpc(id){
   const w=vilWorld,n=vilCfg.map.npcs[id];
   if(!w||!n||vilDlgOn||!vilReady)return;
-  const pl=vilPlayer,sx=pl&&pl.x<n.x?-1:1,near=()=>pl&&Math.hypot(pl.x-n.x,pl.z-n.z)<2.2;
-  vilRoute(n.x+sx*1.3,n.z+.3,.2,ok=>{
+  const pl=vilPlayer,sx=pl&&pl.x<n.x?-1:1,near=()=>pl&&Math.hypot(pl.x-n.x,pl.z-n.z)<(vilCfg.talkNear||2.2);
+  const to=vilCfg.talkAt==='meet'?n.meet:{x:n.x+sx*1.3,z:n.z+.3};
+  vilRoute(to.x,to.z,.2,ok=>{
     if(vilWorld!==w)return;
     if(ok||near())vilTalk(id);
     else mascot('think','Bấm vào hình bạn ấy ở thanh trên nha!');
