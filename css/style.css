@@ -271,7 +271,10 @@ h2{text-align:center;margin:8px 0 14px}
 .cloudbox .row{margin:0}
 .cloudbox .btn{white-space:nowrap}
 .wel #cget{margin-top:calc(var(--u)*1.4)}
+/* hộp Cài đặt: hộp ngoài không cắt để Kuromi thò ra góc; lớp trong tự cuộn khi màn thấp */
 .box.set{overflow:visible}
+.box.set .setin{display:flex;flex-direction:column;gap:inherit;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  padding:calc(var(--u)*.6);margin:calc(var(--u)*-.6)}
 .box .mm{position:absolute;right:-12%;bottom:-6%;width:26%;pointer-events:none;filter:drop-shadow(0 6px 8px rgba(40,10,70,.4));animation:bob 3.2s ease-in-out infinite}
 .toast{display:table;margin:calc(var(--u)*1) auto;border-radius:calc(var(--u)*2);padding:calc(var(--u)*1) calc(var(--u)*2);font-weight:800;font-size:calc(var(--u)*2.2);background:linear-gradient(90deg,#fff3b0,#ffe4f1);box-shadow:0 calc(var(--u)*.4) 0 #f0c9a0}
 
