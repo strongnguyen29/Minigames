@@ -7,7 +7,7 @@ const PC_PITCH = 47;         // góc nhìn xuống (độ)
 const PC_DIST = 56;          // khoảng cách camera tới điểm nhìn
 const PC_FOV = 40;
 const PC_TURN_S = 1;         // thời gian xoay camera khi đổi phố (giây, ease-out)
-const PC_BUILD_MS = 12000;   // quá hạn này mà khu đầu chưa dựng xong thì chuyển sang làng cũ
+const PC_BUILD_MS = 25000;   // hạn màn chờ làng giấy, tính cả lần đầu tải bộ kit (mạng chậm ~8 s); máy yếu do pcQuality + tự hạ chất lượng lo
 const PC_NEAR = 45, PC_FAR = 100;   // dựng khu cách bé ≤ PC_NEAR, bỏ khu đã dựng cách > PC_FAR
 
 /* mức chất lượng: low cho máy tính bảng Android tầm trung, iPhone, iPad cũ; high cho máy tính, iPad chip M */

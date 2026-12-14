@@ -85,3 +85,8 @@ test('rời làng khi world giấy chưa ready thì world về muộn bị dispo
   assert.equal(g.get('__disposed'), 1);
   assert.equal(g.get('vilWorld'), null);
 });
+
+test('hạn màn chờ làng giấy không ngắn hơn làng cũ: lần đầu còn phải tải bộ kit qua mạng chậm', () => {
+  const g = load('?paper=1');
+  assert.ok(g.get('XMAS_PAPER_UI.buildMs>=VIL_BUILD_MS'), `buildMs=${g.get('XMAS_PAPER_UI.buildMs')} < ${g.get('VIL_BUILD_MS')}`);
+});
